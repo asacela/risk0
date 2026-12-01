@@ -25,9 +25,9 @@ Read `$RISK0/.claude/skills/WORKFLOW.md` first (who wins, plan location, output 
 
    Check that the outputs match the ticket or plan and that totals and invariants hold, and look for errors, slow queries and unhandled values in the logs.
    - **Nothing leaves the machine.** Before driving, switch outbound side effects to record-only or off: push, SMS, email, analytics, chat webhooks, payments. Never copy push tokens or other delivery credentials. If one can't be stubbed, don't drive that path; list it under Not tested.
-   - **Shape the data locally when real data can't reach the path.** For example, move dates forward when every real booking is in the past, or rebook members into a mix of states. Change only the local copy, and record each change and why in Setup.
+   - **Shape the data locally when real data can't reach the path.** For example, move dates forward when every real record is in the past, or put some records into each state the change handles. Change only the local copy, and record each change and why in Setup.
    - **Time-based jobs:** replay them over a simulated window at their real cadence, inside a transaction you roll back at the end.
-   - **UI:** drive it with what's available, for example the simulator through Maestro or `.sim` flows, and web apps through Playwright with a local-only session. Check the resulting DB rows, not only the screen.
+   - **UI:** drive it with the repo's own UI test tools (its mobile e2e runner on a simulator or emulator, its browser driver for web apps) and a local-only session. Check the resulting DB rows, not only the screen.
    - **Races:** fire the same request twice in parallel.
    - **Earlier comments:** try to reproduce each finding already raised on the PR, and add a Results row for each.
    - Anything that can't run here (another platform, a real device, a real delivery, third-party sign-in) goes under Not tested.
@@ -50,7 +50,7 @@ Setup
 - Data: a read-only copy of <entities with counts>, loaded into a local worktree database. <migrations: ran on top without errors | what failed>.
 - <Data shaping> (local only): <what real data couldn't reach, what was changed, how many rows, into which mix of states>.
 - Nothing sent: <side effects recorded or off>. No <tokens or credentials> were copied.
-- How I drove it: <devices and builds, tools (Maestro, Playwright, HTTP, in-process calls), sessions>.
+- How I drove it: <devices and builds, tools (UI test runners, HTTP, in-process calls), sessions>.
 
 Results
 | # | Flow | How | Result |
@@ -59,7 +59,7 @@ Results
 | 1b | <variant of 1, e.g. the forbidden case> | … | … |
 
 Blocking
-<One-sentence bug statement> (<file:line>, <"on my earlier comment" if it was raised>). <How it was reproduced on this data>. <What it causes>. <Impact counted on the real data, e.g. "23 of the 42 members ...">. Fix: <concrete change>.
+<One-sentence bug statement> (<file:line>, <"on my earlier comment" if it was raised>). <How it was reproduced on this data>. <What it causes>. <Impact counted on the real data, e.g. "N of the M affected records ...">. Fix: <concrete change>.
 
 Not blocking, seen while running
 <One-sentence statement>. <What was seen>. <When it bites in production, with real numbers and dates if it depends on timing>. <Suggestion or the two options>.
@@ -68,6 +68,6 @@ Not blocking, seen while running
 Not tested: <platforms, real devices, real deliveries, third-party sign-in, anything listed in step 5>.
 ```
 
-- Name things the way the product does (dataset, campaign, region). Never names, contact details or other personal fields of users: refer to "a real member whose only earlier bookings were ...".
+- Name things the way the product does (its own names for the dataset, tenant or region). Never names, contact details or other personal fields of users: describe them by their state, e.g. "a real user whose only earlier records were ...".
 - Every ✅ says what was checked, and every ❌ or ⚠️ has a matching entry under Blocking or Not blocking.
 - Impact counts come from the copied data and are labelled as such.
