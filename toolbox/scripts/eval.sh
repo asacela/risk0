@@ -57,13 +57,14 @@ mkdir -p "$RISK0/.claude/eval-plugins/ponytail"
 rsync -a --delete "$src/" "$RISK0/.claude/eval-plugins/ponytail/"
 
 mkdir -p "$evals/results" "$(dirname "$latest")"
-out=$(mktemp "$evals/results/eval-$(date +%Y-%m-%dT%H-%M-%S)-XXXX")  # unique, so a failed run never reports an older result
+# A fresh folder per run, so a failed run never reports an older result (the CLI wants a .json name).
+out="$(mktemp -d "$evals/results/run-$(date +%Y-%m-%dT%H-%M-%S)-XXXX")/result.json"
 cmd=(claude plugin eval "$RISK0/.claude" --scaffold --trust-plugin --no-publish
   --allow-tools Bash Edit Write --threshold 0.66 --max-cost-usd "$max_cost" -j 3 --json "$out")
 [ $baseline -eq 1 ] || cmd+=(--ablation none)
 cmd+=(--tag "${tags[@]}")
 
-if [ $dry -eq 1 ]; then rm -f "$out"; echo "${cmd[*]}"; exit 0; fi
+if [ $dry -eq 1 ]; then rmdir "$(dirname "$out")"; echo "${cmd[*]}"; exit 0; fi
 
 "${cmd[@]}"; rc=$?
 when=$(date '+%Y-%m-%d %H:%M')

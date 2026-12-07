@@ -55,6 +55,7 @@ S=$(mktemp -d); export PATH="$S:$PATH"
 cat > "$S/claude" <<'STUB'
 #!/bin/bash
 json=""; while [ $# -gt 0 ]; do [ "$1" = --json ] && json=$2; shift; done
+case $json in *.json) ;; *) echo "Error: --json output path must end in .json" >&2; exit 1 ;; esac  # real CLI rule
 cat > "$json" <<JSON
 {"costUsd": 4.2, "cases": [
  {"name": "cr-01-multi-word-slug","aggregates": {"score": 1, "passRate": 1}, "arms": {"with": [{"score": 1}], "without": [{"score": 0}]}},
