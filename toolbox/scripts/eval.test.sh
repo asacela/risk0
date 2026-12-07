@@ -57,7 +57,7 @@ cat > "$S/claude" <<'STUB'
 json=""; while [ $# -gt 0 ]; do [ "$1" = --json ] && json=$2; shift; done
 cat > "$json" <<JSON
 {"costUsd": 4.2, "cases": [
- {"name": "cr-01-a", "aggregates": {"score": 1, "passRate": 1}, "arms": {"with": [{"score": 1}], "without": [{"score": 0}]}},
+ {"name": "cr-01-multi-word-slug","aggregates": {"score": 1, "passRate": 1}, "arms": {"with": [{"score": 1}], "without": [{"score": 0}]}},
  {"name": "cr-02-b", "aggregates": {"score": 0.33, "passRate": 0.33}, "arms": {"with": [{"score": 0.33}], "without": [{"score": 0.33}]}},
  {"name": "fix-01-c", "aggregates": {"score": 1, "passRate": 1}, "arms": {"with": [{"score": 1}]}}]}
 JSON
