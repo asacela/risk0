@@ -7,6 +7,7 @@ $RISK0/
 ├── .gitignore    ← allowlist for the scaffold repo
 ├── AGENTS.md     ← this file (how to work here)
 ├── README.md     ← human-facing overview; keep it in sync with this file
+├── .claude/evals/  ← eval cases for the workflow skills, run by toolbox/scripts/eval.sh (README → Skill evals)
 ├── .claude/skills/ ← workflow commands (/setup /planning /implement /test /fix /cr /cr-on-pr /test-drive /understand /steps /push /log /daily /up /setup-worktree /build /groom /legend /context-manager /create-issue) + WORKFLOW.md
 ├── repositories/ ← main copy of every cloned code repo (folder tracked, contents ignored)
 │   └── <repo>/   ← one folder per cloned repo (its own AGENTS.md, plus a local .risk0.json from /setup)

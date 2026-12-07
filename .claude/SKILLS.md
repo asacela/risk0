@@ -103,6 +103,10 @@ Cursor-only plugin (no Claude manifest), so skills are copied into `.claude/skil
 | `/socratic-tutor` | Copied from janestreet/agent_skills (MIT, `LICENSE.md` kept in its folder); trigger-phrase driven ("teach me", "quiz me") | none |
 | `/statechart`, `/unslop` | Copied from pstack; `/statechart` in `/planning`, `/unslop` on prose in `/push` and `/understand save` | none |
 
+## Evals
+
+`/cr` and `/fix` have eval cases in `.claude/evals/` (README → Skill evals). When you change a skill that has cases, the pre-push hook re-runs them. To trim a skill, check its Δ against the no-skill baseline in `toolbox/journal/eval-latest.md`. A Δ near 0 means the skill adds little over plain Claude.
+
 ## Still open
 
 - `ui-ux-pro-max`: 7 skills, 4 near-duplicate triggers. Drop or project-scope it if you don't design UI in a repo.

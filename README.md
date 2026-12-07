@@ -6,6 +6,7 @@ My development root: code repos plus a personal toolbox. Clone it anywhere; that
 |------|------|-------|
 | `repositories/` | Main copy of every cloned code repo | the folder is tracked, its contents are ignored; clone new repos here, see [Setup](#setup) |
 | `.claude/skills/` | Workflow commands | `/setup` `/planning` `/implement` `/test` `/fix` `/cr` `/cr-on-pr` `/test-drive` `/understand` `/steps` `/push` `/log` `/daily` `/up` `/setup-worktree` `/build` `/groom` `/legend` `/context-manager` `/create-issue`, see below. Symlinked into `~/.claude/skills/` |
+| `.claude/evals/` | Evals for the workflow skills | Run by `toolbox/scripts/eval.sh` through `claude plugin eval`: weekly (launchd), on push (only the changed skills, in the background) and by hand. See [Skill evals](#skill-evals) |
 | `toolbox/` | Personal workspace | daily tracker, work journal, learning notes, plans, helper scripts |
 | `worktrees/` | herdr-managed git worktrees | `worktrees/<repo>/<branch-slug>/`, one per feature branch |
 
@@ -47,7 +48,17 @@ herdr is configured to create worktrees here (`[worktrees] directory = "<root>/w
 - **`toolbox/journal/work-journal.md`** is a concise day-by-day log of what got done.
 - **`toolbox/sandbox/learning/`** holds primers and notes on things I'm learning.
 - **`toolbox/sandbox/plans/`** holds plans for tickets and personal projects.
-- **`toolbox/scripts/`** holds helper scripts agents run, e.g. `env-check.sh`, a names-only `.env` viewer, and `env-set.sh`, which sets values without printing them (the only ways the Claude hook lets an agent look inside or change one).
+- **`toolbox/scripts/`** holds helper scripts agents run, e.g. `env-check.sh`, a names-only `.env` viewer, and `env-set.sh`, which sets values without printing them (the only ways the Claude hook lets an agent look inside or change one), plus `eval.sh` and its hook and launchd template for the [skill evals](#skill-evals).
+
+### Skill evals
+
+Evals check that the skills still behave after I edit one, a plugin updates or the model changes. Each case in `.claude/evals/<skill>-NN-<slug>/` builds a small made-up TypeScript repo, copies in the live `AGENTS.md` and `WORKFLOW.md`, and plants one bug (`planted.patch` as uncommitted work, or `committed.patch` already in history). It then runs the skill and grades the result: regex first, and a Haiku judge only where regex can't decide. Each case runs 3 times and passes at 2 of 3, and the report also shows the score difference against a run without the skill (Δ).
+
+- **Run:** `toolbox/scripts/eval.sh` (all), `eval.sh cr` (one skill), `eval.sh --changed main..HEAD` (skills changed in a range). The result is one line in `toolbox/journal/eval-latest.md`, which the `daily.md` refresh and `/daily` show. A full run costs about $6 and is capped at $8 (`EVAL_MAX_COST`).
+- **On push:** `git config core.hooksPath toolbox/scripts/hooks` enables a pre-push hook. It runs the changed skills' evals in the background without the baseline, and never blocks. Skip it once with `EVAL_SKIP=1 git push`.
+- **Weekly:** install `toolbox/scripts/eval-weekly.plist` (see its header) for a Monday 07:00 run that catches drift from model and plugin updates.
+- **Why `.claude/.claude-plugin/plugin.json`:** `claude plugin eval` loads skills as a plugin, so in an eval they are named `devharness:<skill>`. The runner only loads plugins from inside the folder it evaluates, so `eval.sh` copies the installed ponytail into `.claude/eval-plugins/` (ignored) before each run.
+- **Adding a case:** copy a case folder, change the patch, prompt and graders, then run `.claude/evals/_fixture/make-repo.test.sh` and `eval.sh <skill>`. Cases are in a public repo, so use made-up code only, never code from a real repo.
 
 **Plugin dependencies** are declared in `.claude/settings.json` (`extraKnownMarketplaces` + `enabledPlugins`): ponytail, superpowers, ui-ux-pro-max and claude-security. Claude Code offers to install them when the repo is trusted. no-mistakes is not a plugin and is installed separately. Add new plugin dependencies there. [`.claude/SKILLS.md`](.claude/SKILLS.md) catalogues every installed skill, the overlaps and what to trim.
 
