@@ -80,5 +80,10 @@ out=$(run); rc=$?
 [ $rc -ne 0 ] && ok || bad "CLI failure is not silent"
 has "$(cat "$R/toolbox/journal/eval-latest.md")" '⚠️ eval run failed' "CLI failure written to eval-latest.md"
 
+# No node (e.g. launchd, where nvm isn't loaded): fail loudly instead of letting every case fail quietly.
+out=$(PATH="$S:/usr/bin:/bin" HOME=$(mktemp -d) "$here/eval.sh" 2>&1); rc=$?
+[ $rc -ne 0 ] && ok || bad "missing node is not silent"
+has "$(cat "$R/toolbox/journal/eval-latest.md")" '⚠️ eval run failed: node not found' "missing node written to eval-latest.md"
+
 echo "eval.sh self-check: $pass passed, $fails failed"
 [ $fails -eq 0 ]

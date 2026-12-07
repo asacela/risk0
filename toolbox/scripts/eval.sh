@@ -66,6 +66,13 @@ cmd+=(--tag "${tags[@]}")
 
 if [ $dry -eq 1 ]; then rmdir "$(dirname "$out")"; echo "${cmd[*]}"; exit 0; fi
 
+# The fixtures run `node --test`. launchd's login shell doesn't load nvm (it lives in .zshrc), so load it here.
+if ! command -v node >/dev/null && [ -s "$HOME/.nvm/nvm.sh" ]; then set +u; . "$HOME/.nvm/nvm.sh" >/dev/null; set -u; fi
+if ! command -v node >/dev/null; then
+  echo "$(date '+%Y-%m-%d %H:%M') ⚠️ eval run failed: node not found (the eval fixtures run node --test)" | tee "$latest"
+  exit 1
+fi
+
 "${cmd[@]}"; rc=$?
 when=$(date '+%Y-%m-%d %H:%M')
 if [ ! -s "$out" ]; then
