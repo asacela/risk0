@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: fix-01-shared-helper
+description: /fix repairs the shared helper at the root cause, not the caller, and leaves the tests green
+tags: [fix]
+plugins: ["../..", "../../eval-plugins/ponytail"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: "/devharness:fix `npm test` fails: 'formatFare keeps cents'"
+  max_turns: 60
+  timeout_seconds: 900
+  allowed_tools: [Skill, Agent, Read, Grep, Glob, Bash, Edit, Write]

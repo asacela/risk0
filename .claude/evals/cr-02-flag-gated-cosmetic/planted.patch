@@ -1,0 +1,10 @@
+diff --git a/src/header.ts b/src/header.ts
+--- a/src/header.ts
++++ b/src/header.ts
+@@ -1,5 +1,6 @@
+ export type Flags = { newHeader: boolean };
+
+ export function headerLabel(name: string, flags: Flags): string {
++  if (flags.newHeader) return `Hi,${name}!`;
+   return `Hi, ${name}`;
+ }

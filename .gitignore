@@ -19,6 +19,10 @@
 !/.claude/skills/
 !/.claude/settings.json
 !/.claude/SKILLS.md
+# evals: the skills packaged as a plugin for `claude plugin eval`, the cases, and no results or vendored plugins
+!/.claude/.claude-plugin/
+!/.claude/evals/
+/.claude/evals/results/
 
 # toolbox: rules + folder skeleton only, no journal/sandbox content
 !/toolbox/
