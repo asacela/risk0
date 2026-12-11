@@ -21,9 +21,9 @@ Pick the target from `$ARGUMENTS`:
 
 Shared with `/cr-on-pr`. The target is a diff (paths, a branch, or "PR diff" from Host commands, reading the connected code in the main checkout).
 
-1. **Both passes, in parallel. Don't ask first.** First send one Agent call (type `general-purpose`, background) that invokes `thermo-nuclear-review` via the Skill tool on the exact target and reports in the tldr block (WORKFLOW.md), except that `findings` lists every must-fix and should-fix (no cap of 5), each with `file:line`, severity and a one-line why. It edits, commits and posts nothing. Then, without waiting, run `ponytail:ponytail-review` on the same target yourself.
+1. **Both passes, in parallel. Don't ask first.** First send one Agent call (type `general-purpose`, background) that invokes `thermo-nuclear-review` via the Skill tool on the exact target and reports in the tldr block (WORKFLOW.md), except that `findings` lists every must-fix and should-fix (no cap of 5), each with `file:line`, severity and a one-line why. It edits, commits and posts nothing. Then, without waiting, run `ponytail:ponytail-review` on the same target yourself. If the diff relaxes a rule (Quality bars §4), also run the search yourself: every query, check and test fake using the column or rule that the diff didn't update is a finding. Where a test relies on a fake (simulator handlers, mocks of a query), compare the fake's rule with the real code's for the changed fields.
 2. **Grade every finding:**
-   - **Must fix**: wrong behaviour, a crash, data loss or corruption, a security hole, a broken contract or caller, a migration that can't run on real data, or logic-bearing code with no test (Quality bars §1).
+   - **Must fix**: wrong behaviour, a crash, data loss or corruption, a security hole, a broken contract or caller, a migration that can't run on real data, logic-bearing code with no test (Quality bars §1), or a state other code assumes impossible (Quality bars §4).
    - **Should fix**: maintainability or structure that will cost later: a thermo-nuclear "code judo" restructure, duplication, a misplaced abstraction, a missing edge-case test, a slow path that will bite at real load.
    - **Nit**: style, naming, taste. Count them, don't list them, unless Alec asks.
    A finding Alec might reasonably disagree with is at most should-fix.

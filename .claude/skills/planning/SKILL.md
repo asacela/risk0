@@ -20,6 +20,7 @@ Read `$RISK0/.claude/skills/WORKFLOW.md` first (who wins, plan location, output 
      - every acceptance criterion and every decision from `### Decisions`;
      - each branch the design adds, error and failure paths (bad input, third-party errors, timeouts), and the empty, missing or first-time case;
      - every other caller of the changed behaviour (grep them) and the reverse transition;
+     - **a relaxed rule (Quality bars §4):** one row per search hit for the column or rule (every query, check and test fake that uses it), plus create, edit, toggling it back off, each related field on its own, and every reader and lifecycle job of the new state. Show the search command you ran under the table;
      - permissions (who may and may not), idempotency or double-submit, and ordering or concurrency when writes race;
      - existing behaviour that must not change (regression rows);
      - data: migrations up on prod-shaped rows, and backfills.

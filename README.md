@@ -1,13 +1,14 @@
 # Risk0 (Development Repo Scaffold)
 
-My development root: code repos plus a personal toolbox. Clone it anywhere; that folder is the workspace root (`<root>` below, `$RISK0` in the agent rules), and nothing assumes a fixed path. Risk0 is the scaffold git repo that tracks only the rules, README and folder skeleton. Its `.gitignore` is an allowlist, so code repos (everything inside `repositories/`) and toolbox content are never tracked (except the helper scripts in `toolbox/scripts/`).
+My development root: code repos plus a personal toolbox. Clone it anywhere; that folder is the workspace root (`<root>` below, `$RISK0` in the agent rules), and nothing assumes a fixed path. Risk0 is the scaffold git repo that tracks only the rules, README and folder skeleton. Its `.gitignore` is an allowlist, so code repos (everything inside `repositories/`) and toolbox content are never tracked (except the helper scripts in `toolbox/scripts/` and the jobs in `workers/`).
 
 | Path | What | Notes |
 |------|------|-------|
 | `repositories/` | Main copy of every cloned code repo | the folder is tracked, its contents are ignored; clone new repos here, see [Setup](#setup) |
-| `.claude/skills/` | Workflow commands | `/setup` `/planning` `/implement` `/test` `/fix` `/cr` `/cr-on-pr` `/test-drive` `/understand` `/steps` `/push` `/log` `/daily` `/up` `/setup-worktree` `/build` `/groom` `/legend` `/context-manager` `/create-issue`, see below. Symlinked into `~/.claude/skills/` |
-| `.claude/evals/` | Evals for the workflow skills | Run by `toolbox/scripts/eval.sh` through `claude plugin eval`: weekly (launchd), on push (only the changed skills, in the background) and by hand. See [Skill evals](#skill-evals) |
+| `.claude/skills/` | Workflow commands | `/setup` `/planning` `/implement` `/test` `/fix` `/cr` `/cr-on-pr` `/test-drive` `/understand` `/steps` `/push` `/log` `/daily` `/up` `/setup-worktree` `/build` `/groom` `/legend` `/context-manager` `/create-issue` `/evals`, see below. Symlinked into `~/.claude/skills/` |
+| `.claude/evals/` | Evals for the workflow skills | Run by `toolbox/scripts/eval.sh` through `claude plugin eval`: nightly (launchd, changed skills; all on Sundays), on push (only the changed skills, in the background) and by hand. See [Skill evals](#skill-evals) |
 | `toolbox/` | Personal workspace | daily tracker, work journal, learning notes, plans, helper scripts |
+| `workers/` | Work per repo, by role: scheduled jobs and playbooks | `workers/stic/<role>/`: jobs as `<job>/` (`job.plist` launchd template + `run.sh`), playbooks as `<name>.md`. Index: [`workers/stic/README.md`](workers/stic/README.md). Install or reload with `workers/stic/install.sh [job ...]`, see [Workers](#workers) |
 | `worktrees/` | herdr-managed git worktrees | `worktrees/<repo>/<branch-slug>/`, one per feature branch |
 
 herdr is configured to create worktrees here (`[worktrees] directory = "<root>/worktrees"` in `~/.config/herdr/config.toml`).
@@ -48,7 +49,25 @@ herdr is configured to create worktrees here (`[worktrees] directory = "<root>/w
 - **`toolbox/journal/work-journal.md`** is a concise day-by-day log of what got done.
 - **`toolbox/sandbox/learning/`** holds primers and notes on things I'm learning.
 - **`toolbox/sandbox/plans/`** holds plans for tickets and personal projects.
-- **`toolbox/scripts/`** holds helper scripts agents run, e.g. `env-check.sh`, a names-only `.env` viewer, and `env-set.sh`, which sets values without printing them (the only ways the Claude hook lets an agent look inside or change one), plus `eval.sh` and its hook and launchd template for the [skill evals](#skill-evals).
+- **`toolbox/scripts/`** holds helper scripts agents run, e.g. `env-check.sh`, a names-only `.env` viewer, and `env-set.sh`, which sets values without printing them (the only ways the Claude hook lets an agent look inside or change one), plus `eval.sh` and its pre-push hook for the [skill evals](#skill-evals).
+
+### Workers
+
+Scheduled jobs that run headless Claude sessions on this Mac through launchd. Work is grouped per repo and by the role that owns it, as `workers/stic/<role>/`. Jobs are `<role>/<job>/` folders; each has a `job.plist` template (with `__RISK0__`/`__HOME__` placeholders) and usually a `run.sh`. Playbooks are `<role>/<name>.md` files that say how a kind of work is done with the meta skills and stic's own skills; the ops feedback workflow ([`eng-mgr/ops-feedback/WORKFLOW.md`](workers/stic/eng-mgr/ops-feedback/WORKFLOW.md)) hands its build to [`dev-eng/ops-ticket.md`](workers/stic/dev-eng/ops-ticket.md) and its checks to [`test-eng/verify-ops-ticket.md`](workers/stic/test-eng/verify-ops-ticket.md). See [`workers/stic/README.md`](workers/stic/README.md).
+
+| Job | Schedule | What |
+|---|---|---|
+| `eng-mgr/daily-digest` | weekdays 09:00 | runs `/daily` and republishes the Daily Update artifact |
+| `eng-mgr/ops-feedback` | daily 11:00, 16:00 | runs stic's `/ops-feedback groom`, then judges each ready ticket build / propose / decline ([`build-judgment.md`](workers/stic/eng-mgr/build-judgment.md)) and queues it; report in `toolbox/journal/ops-feedback-latest.md` |
+| `dev-eng/build` | when `workers/stic/queue/dev-eng/` has a task | runs `/build <ticket>` headless, one task at a time, and files the task under `done/` (PR open) or `failed/`. Never merges |
+| `eng-mgr/evals` | nightly 23:30 | runs the fixture evals (`toolbox/scripts/eval.sh`: changed skills, all on Sundays), then `/evals`, the retrospective of the day's workflows and skills; report in `toolbox/journal/evals/<date>.md` (see [Skill evals](#skill-evals)) |
+| `test-eng/reviewer` | every 10 min | runs `/cr-on-pr` on each new head commit of my open, non-draft stic PRs and posts a comment-only review. `REVIEWER_SCOPE=team` switches it to teammates' PRs; `run.sh --dry-run` shows what it would review |
+
+- **Queue:** roles hand work over through task files in `workers/stic/queue/<state>/` (gitignored), one JSON contract ([`task.schema.json`](workers/stic/task.schema.json)) written only by [`queue.py`](workers/stic/queue.py). `queue.py list` shows it; `queue.py approve|decline <ticket>` is how I answer proposals and overrule declines. Rules for workers: [`workers/AGENTS.md`](workers/AGENTS.md).
+- **Install / reload:** `bash workers/stic/install.sh` (all) or `workers/stic/install.sh <job>` (`<role>/<job>` if two roles share a job name). It copies each filled-in plist to `~/Library/LaunchAgents/<Label>.plist` (launchd doesn't reliably load symlinks), so re-run it after editing a `job.plist`.
+- **Run now / status:** `launchctl kickstart -k gui/$(id -u)/<Label>` · `launchctl print gui/$(id -u)/<Label>`. Logs go to `~/Library/Logs/<name>.log`.
+- **Remove:** `workers/stic/install.sh --remove <job>`, then delete its folder.
+- The Mac must stay logged in (a locked screen is fine): these are LaunchAgents, so they don't run at the login window.
 
 ### Skill evals
 
@@ -56,7 +75,7 @@ Evals check that the skills still behave after I edit one, a plugin updates or t
 
 - **Run:** `toolbox/scripts/eval.sh` (all), `eval.sh cr` (one skill), `eval.sh --changed main..HEAD` (skills changed in a range). The result is one line in `toolbox/journal/eval-latest.md`, which the `daily.md` refresh and `/daily` show. A full run costs about $6 and is capped at $8 (`EVAL_MAX_COST`).
 - **On push:** `git config core.hooksPath toolbox/scripts/hooks` enables a pre-push hook. It runs the changed skills' evals in the background without the baseline, and never blocks. Skip it once with `EVAL_SKIP=1 git push`.
-- **Weekly:** install `toolbox/scripts/eval-weekly.plist` (see its header) for a Monday 07:00 run that catches drift from model and plugin updates.
+- **Nightly:** `workers/stic/install.sh evals` installs a 23:30 run: the fixture evals for skills changed that day (all of them on Sundays, to catch drift from model and plugin updates), then `/evals`, which judges how each worker workflow and each meta skill did on the day's real tasks: what went right, wrong, gaps, coverage, rework, why and how to prevent it, inefficiency, and what to optimize (models included). It proposes fixes, never applies them.
 - **Why `.claude/.claude-plugin/plugin.json`:** `claude plugin eval` loads skills as a plugin, so in an eval they are named `devharness:<skill>`. The runner only loads plugins from inside the folder it evaluates, so `eval.sh` copies the installed ponytail into `.claude/eval-plugins/` (ignored) before each run.
 - **Adding a case:** copy a case folder, change the patch, prompt and graders, then run `.claude/evals/_fixture/make-repo.test.sh` and `eval.sh <skill>`. Cases are in a public repo, so use made-up code only, never code from a real repo.
 
@@ -79,7 +98,7 @@ Slash commands for my own loop. Each one wires in the best of the installed tool
 | `/understand` | Explains code or a system traced through the real code; `save` keeps it in `toolbox/sandbox/learning/` | `/understand order lifecycle save` |
 | `/steps` | Does what an agent can, then lists in plain words the manual steps left for me: what to run, click or send, and what I should see | `/steps test PROJ-740 locally` · `/steps` |
 | `/log` | Adds a bullet to today's entry in `toolbox/journal/work-journal.md`; no args logs this session's outcomes | `/log shipped PR #599` · `/log` |
-| `/daily` | Daily digest (PRs/MRs, tickets, Slack, CI and error health where connected, my work) as one interactive private artifact, one living page. Runs locally; `toolbox/scripts/daily-digest.sh` is the headless launcher to schedule, and the page's Refresh button copies its command | `/daily` · `/daily 3` |
+| `/daily` | Daily digest (PRs/MRs, tickets, Slack, CI and error health where connected, my work) as one interactive private artifact, one living page. Runs locally; `workers/stic/eng-mgr/daily-digest/run.sh` is the headless launcher (scheduled weekdays 09:00), and the page's Refresh button copies its command | `/daily` · `/daily 3` |
 | `/up` | Starts dev servers from this one session: named targets, `all`, or inferred from the current task / free text; reports the URLs. Targets come from the repo's `.risk0.json` | `/up` · `/up api web` · `/up all` · `/up the settings page` · `/up api kill-ports` (frees the targets' ports first) |
 | `/setup-worktree` | Makes a worktree of any repo ready to run: finds the repo's own setup script and docs, copies config and installs deps, isolates its DB and ports under per-worktree names, then points to `/up` | `/setup-worktree` · `/setup-worktree <repo>/<branch-slug>` |
 | `/build` | The whole loop in one go, agentically: `/planning` → `/implement` → `/test` (`/fix` on failures) → `/push` → `/cr` my PR's comments → `/fix` → `/push` again. Stops only for gate questions (security, data, migrations, billing) and repeated failures; never merges | `/build PROJ-938` · `/build add CSV export to reports` |
@@ -87,6 +106,7 @@ Slash commands for my own loop. Each one wires in the best of the installed tool
 | `/legend` | Prints this table | `/legend` |
 | `/context-manager` | Lists what I'm working on per session, grouped by work stream with its stage, and helps move each stream to its next stage; changes nothing without my OK | `/context-manager` · `/context-manager PROJ-740` |
 | `/create-issue` | Creates one ticket (Jira, or a GitHub/GitLab issue) with assignee, labels, due date, team and status from the repo's `tracker.defaults`; `/planning`, `/implement` and `/push` call it when a change has no ticket | `/create-issue fix duplicate QR scans, due friday` · `/create-issue` |
+| `/evals` | Retrospective of the day: judges each worker workflow and each meta skill in the context of the task it served, on eight questions (right, wrong, gaps, covered, rework, why and how to prevent it, inefficient, optimize including model choice), and folds in the fixture evals. Report in `toolbox/journal/evals/<date>.md`; proposes fixes, never applies them. Runs nightly from the `evals` worker | `/evals` · `/evals workers` · `/evals skills cr push` |
 | `/fix-merge-conflicts` | Resolves merge conflicts non-interactively, then validates build and tests (borrowed from Cursor's team kit) | `/fix-merge-conflicts` |
 | `/verify-this` | Verifies a claim with baseline vs treatment evidence: VERIFIED / NOT VERIFIED / INCONCLUSIVE (Cursor team kit) | `/verify-this the retry fix stops duplicate sends` |
 | `/weekly-review` | Weekly synthesis of my commits by bugfix, tech debt and net-new (Cursor team kit) | `/weekly-review` |

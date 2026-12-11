@@ -19,7 +19,7 @@ no-mistakes is the only review-and-PR path in this workspace. It replaces `super
 - `no-mistakes status`. If it says `repo not initialized`: that adds a `no-mistakes` git remote and a local gate repo, so **ask Alec once**, then run `no-mistakes init` in the main checkout (`$RISK0/repositories/<repo>`, not a worktree; worktrees share its remotes).
 - Ticket: the branch's key (WORKFLOW.md → Ticket for every change). No key and none found: find or create one now. The PR title will be `<KEY>: <ticket summary>`.
 - Uncommitted changes: commit them (repo's commit style, Co-Authored-By trailer). Never commit `.env*` or anything under `toolbox/`.
-- **Quality bars (WORKFLOW.md → Quality bars).** Check two things. (a) The diff adds logic but no test commit of mine comes before it: stop and offer `/test write` first. (b) The change needs real-shape verification but the plan's `## Verification` is empty or says "later": stop and ask Alec to run it or waive it explicitly. Note a waiver in the intent file so it reaches the PR body.
+- **Quality bars (WORKFLOW.md → Quality bars).** Check two things. (a) The diff adds logic but no test commit of mine comes before it: stop and offer `/test write` first. (b) The change needs real-shape verification but the plan's `## Verification` is empty or says "later": stop and ask Alec to run it or waive it explicitly. (c) The diff relaxes a rule (Quality bars §4) but the plan's `## Test plan` has no search-hit rows or no edit / reverse-transition / lone-field rows, and no reason given: stop and offer to add them. Note a waiver in the intent file so it reaches the PR body.
 - Quick local check (`superpowers:verification-before-completion`): lint/typecheck only for the apps the diff touches (`lint`/`typecheck` from the repo config, WORKFLOW.md → Repo config). Skip slow suites, since the gate's Test step runs them. A failure here gets fixed before the run.
 
 ## 1b. Optional extra passes (before the gate)
@@ -41,7 +41,7 @@ no-mistakes axi run --intent-file <scratchpad>/intent.md   # Bash timeout 600000
 
 ## 3. Drive the gates
 
-At each gate, read the findings (`no-mistakes axi logs` for detail) and judge them like `superpowers:receiving-code-review`: real bug or not, in scope or not.
+At each gate, read the findings (`no-mistakes axi logs` for detail) and judge them like `superpowers:receiving-code-review`: real bug or not, in scope or not. A finding that lets the system store a state other code assumes impossible is in scope and gets fixed (Quality bars §4), never declined as a follow-up.
 
 - Fix the real ones, decline the rest. Every shown finding must be named in one list or the other:
   `no-mistakes axi respond --action fix --findings <ids> --ignore <ids> [--instructions "..."]`

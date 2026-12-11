@@ -43,4 +43,11 @@
 # helper scripts are tracked whole (they must hold no secrets)
 !/toolbox/scripts/
 
+# workers: scheduled launchd jobs, tracked whole (no secrets): workers/<role>/<job>/{job.plist,run.sh} + install.sh
+!/workers/
+# the worker queue is personal state (queue.py creates its folders; a .gitkeep in a watched folder would trigger launchd forever)
+/workers/*/queue/
+# per-repo workers are local-only (repo-specific playbooks and jobs); only workers/AGENTS.md and CLAUDE.md are shared
+/workers/stic/
+
 .DS_Store
