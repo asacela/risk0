@@ -5,6 +5,8 @@ Preview this sample as a full page: python3 build.py --example --out /tmp/daily-
 - data-who on every row, card and table row: alec | bot | other | all (the Mine / Agents chips filter on it).
 - data-id on every #todo li: a stable key (pr-695, jira-STIC-1026, call-STIC-1301), so checked state survives republishes.
 - .vital classes: good | warn | bad | unk. unk when a source was not readable; never guess.
+- data-hist on a .vital (optional): one letter per day, oldest first, today last: g ok | w degraded | b failed | u unknown. Main CI: worst main-branch run per day, last 14 days. Omit it when there is no per-day source.
+- Now rows are grouped on the page by their .when class (late -> Urgent, today -> Today, else Later), so keep them most urgent first.
 - .when classes on Now rows: late (overdue, failed, broken) | today | none.
 - {{RISK0}} in data-cmd is filled by build.py with the workspace path; write it literally.
 - Omit a whole <details class="sec"> when it has nothing to show (except Now: show "Nothing urgent." instead).
@@ -16,8 +18,8 @@ Preview this sample as a full page: python3 build.py --example --out /tmp/daily-
       <p class="verdict">Main is <b>red since 7:40am</b> and <b>2 agent proposals</b> need your call before the 11:00 groom; everything else can wait.</p>
     </div>
     <div class="vitals" aria-label="Health at a glance">
-      <div class="vital bad"><div class="lbl"><i class="dot"></i>Main CI</div><b>Failing</b><span class="sm"><a href="https://example.com/actions/1">Mobile tests</a> failed 7:40am</span></div>
-      <div class="vital good"><div class="lbl"><i class="dot"></i>Backend deploy</div><b>Live</b><span class="sm">Deploy Backend succeeded Nov 2</span></div>
+      <div class="vital bad" data-hist="g,g,g,w,g,g,g,g,g,g,g,g,g,b"><div class="lbl"><i class="dot"></i>Main CI</div><b>Failing</b><span class="sm"><a href="https://example.com/actions/1">Mobile tests</a> failed 7:40am</span></div>
+      <div class="vital good" data-hist="g,g,g,g,u,g,g,g,g,b,g,g,g,g"><div class="lbl"><i class="dot"></i>Backend deploy</div><b>Live</b><span class="sm">Deploy Backend succeeded Nov 2</span></div>
       <div class="vital warn"><div class="lbl"><i class="dot"></i>App errors</div><b>2 new</b><span class="sm">Example project · 24h</span></div>
       <div class="vital unk"><div class="lbl"><i class="dot"></i>Backend logs</div><b>Not read</b><span class="sm">Example reason the source failed</span></div>
     </div>

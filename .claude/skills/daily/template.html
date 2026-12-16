@@ -63,7 +63,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .mast { display: flex; flex-direction: column; gap: 22px; padding-top: 18px; }
 .eyebrow { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
 h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(32px, 6.4vw, 48px); line-height: 1.04; letter-spacing: -.04em; margin: 6px 0 10px; text-wrap: balance; }
-.verdict { font-size: 17px; line-height: 1.5; margin: 0; max-width: 62ch; color: var(--muted); }
+.verdict { font-size: 16px; line-height: 1.55; margin: 4px 0 0; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--sev, var(--line-2)); border-radius: 12px; padding: 12px 16px; max-width: 72ch; }
+.verdict::before { content: "Requires your action"; display: block; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--sev, var(--muted)); margin-bottom: 4px; }
+.mast[data-worst="bad"] { --sev: var(--bad); } .mast[data-worst="warn"] { --sev: var(--warn); } .mast[data-worst="good"] { --sev: var(--good); }
+.mast[data-worst="good"] .verdict::before { content: "Today"; }
 .verdict b { color: var(--fg); font-weight: 600; }
 .vitals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .vital { padding: 14px 16px; display: flex; flex-direction: column; gap: 3px; min-width: 0; border-left: 1px solid var(--line); }
@@ -78,6 +81,28 @@ h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(32px, 
 .vital b { font-size: 19px; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
 .vital.bad b { color: var(--bad); } .vital.warn b { color: var(--warn); }
 .vital span.sm { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+/* optional per-day history strip (data-hist on a .vital), oldest first */
+.hist { display: flex; gap: 2px; margin-top: 8px; height: 14px; }
+.hist i { flex: 1; max-width: 9px; border-radius: 2px; background: var(--unk-bg); }
+.hist i.g { background: var(--good); opacity: .75; } .hist i.w { background: var(--warn); } .hist i.b { background: var(--bad); }
+.hist i:last-child { opacity: 1; box-shadow: 0 0 0 1px var(--surface), 0 0 0 2px var(--line-2); }
+/* overall status pill in the bar: worst vital */
+.status { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; padding: 4px 11px 4px 9px; border-radius: 999px; background: var(--unk-bg); color: var(--unk); white-space: nowrap; }
+.status.good { background: var(--good-bg); color: var(--good); } .status.warn { background: var(--warn-bg); color: var(--warn); } .status.bad { background: var(--bad-bg); color: var(--bad); }
+.status:hover { text-decoration: none; filter: brightness(.97); }
+/* section rail (wide screens): every section with its count, current one marked */
+.rail { display: none; }
+@media (min-width: 1300px) {
+  .rail { display: flex; flex-direction: column; gap: 1px; position: fixed; top: calc(88px + env(safe-area-inset-top, 0px)); left: calc(50% - 460px - 214px); width: 182px; font-size: 13px; }
+  .rail p { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px 10px; }
+  .rail a { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 8px; color: var(--muted); }
+  .rail a:hover { background: var(--surface-2); color: var(--fg); text-decoration: none; }
+  .rail a[aria-current="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 0 0 1px var(--line); font-weight: 500; }
+  .rail .c { font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .rail .c.hot { color: var(--bad); }
+  .rail .kb { margin: 14px 0 0 10px; font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+  .rail kbd { font-family: var(--font-mono); font-size: 10.5px; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--surface); }
+}
 .counts { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: end; }
 .count { display: flex; flex-direction: column; gap: 2px; }
 .count b { font-size: 24px; font-weight: 600; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -85,6 +110,7 @@ h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(32px, 
 .spark { display: block; }
 
 /* sections */
+details.sec { scroll-margin-top: 64px; }
 details.sec > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding-block: 2px; }
 details.sec > summary::-webkit-details-marker { display: none; }
 details.sec > summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform .15s; flex: none; margin-left: 2px; }
@@ -116,6 +142,11 @@ h3 { font-size: 11.5px; font-weight: 500; text-transform: uppercase; letter-spac
 #todo > li { grid-template-columns: 20px 74px minmax(0, 1fr) auto; }
 #todo input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent); cursor: pointer; }
 #todo li.done .t, #todo li.done .when { opacity: .45; text-decoration: line-through; }
+#todo > li.grp { display: flex; justify-content: space-between; padding: 6px 16px; background: var(--surface-2); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#todo > li.grp.late { color: var(--bad); } #todo > li.grp.today { color: var(--warn); }
+#todo > li.kb-focus { box-shadow: inset 3px 0 0 var(--accent); }
+.prog { width: 64px; height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; flex: none; }
+.prog i { display: block; height: 100%; background: var(--good); transition: width .25s; }
 
 /* Agents: run strip (one tile per task, oldest first) and worker rows */
 .agent-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
@@ -173,7 +204,7 @@ td.m { font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap; } 
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 30; max-width: 90vw; }
 .toast.on { opacity: 1; }
 .note { color: var(--muted); font-size: 12px; text-align: center; margin: 0; font-family: var(--font-mono); }
-@media (prefers-reduced-motion: reduce) { .bad .dot, .runs i.running { animation: none; } details.sec > summary::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .bad .dot, .runs i.running { animation: none; } details.sec > summary::after, .prog i { transition: none; } }
 @media (max-width: 720px) { .vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vital:nth-child(3) { border-left: 0; } .vital:nth-child(n+3) { border-top: 1px solid var(--line); } }
 @media (max-width: 560px) {
   .list > li { grid-template-columns: minmax(0, 1fr); } .side { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; }
@@ -186,6 +217,7 @@ td.m { font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap; } 
 <div class="wrap">
   <div class="bar" role="toolbar" aria-label="Digest controls">
     <div class="brand"><i aria-hidden="true"></i><span>Daily</span></div>
+    <a class="status" id="status" href="#s-now" hidden><i class="dot"></i><span></span></a>
     <div class="seg" id="chips">
       <button class="chip" type="button" data-f="all" aria-pressed="true">Everyone</button>
       <button class="chip" type="button" data-f="me" aria-pressed="false">Mine</button>
@@ -233,6 +265,35 @@ td.m { font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap; } 
     store.set(themeKey, next || 'system'); toast('Theme: ' + (next || 'system'));
   });
 
+  // optional per-day history strips on vitals: data-hist="g,g,b,w,u", oldest first
+  $$('.vital[data-hist]').forEach(function (v) {
+    var d = v.getAttribute('data-hist').split(','), n = d.length, out = '';
+    d.forEach(function (c, i) { c = c.trim(); var ago = n - 1 - i; out += '<i class="' + c + '" title="' + (ago ? ago + 'd ago' : 'today') + ': ' + ({ g: 'ok', w: 'degraded', b: 'failing', u: 'unknown' }[c] || c) + '"></i>'; });
+    v.insertAdjacentHTML('beforeend', '<div class="hist" role="img" aria-label="Last ' + n + ' days">' + out + '</div>');
+  });
+
+  // overall status: the worst vital tints the verdict card and the bar pill
+  (function () {
+    var vit = $$('.vital'); if (!vit.length) return;
+    var rank = { bad: 3, warn: 2, unk: 1, good: 0 }, worst = 'good', nbad = 0, nwarn = 0;
+    vit.forEach(function (v) { ['bad', 'warn', 'unk', 'good'].forEach(function (c) { if (v.classList.contains(c)) { if (rank[c] > rank[worst]) worst = c; if (c === 'bad') nbad++; if (c === 'warn') nwarn++; } }); });
+    $('.mast').setAttribute('data-worst', worst);
+    var s = $('#status'); s.className = 'status ' + worst; s.hidden = false;
+    $('span', s).textContent = nbad ? nbad + ' failing' : nwarn ? nwarn + ' to watch' : worst === 'unk' ? 'Some unread' : 'All OK';
+    s.addEventListener('click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  })();
+
+  // Now: group rows by urgency (rows arrive most urgent first) and show done progress
+  var GRP = { late: 'Urgent', today: 'Today', later: 'Later' };
+  var todoRows = $$('#todo > li[data-id]'), lastG = null;
+  function grpOf(li) { var w = $('.when', li); return w && w.classList.contains('late') ? 'late' : w && w.classList.contains('today') ? 'today' : 'later'; }
+  var groups = {}; todoRows.forEach(function (li) { var g = grpOf(li); groups[g] = (groups[g] || 0) + 1; });
+  if (Object.keys(groups).length > 1) todoRows.forEach(function (li) {
+    var g = grpOf(li); if (g === lastG) return; lastG = g;
+    li.insertAdjacentHTML('beforebegin', '<li class="grp ' + g + '" data-g="' + g + '"><span>' + GRP[g] + '</span><span>' + groups[g] + '</span></li>');
+  });
+  var nowN = $('#nowN'); if (nowN) nowN.insertAdjacentHTML('afterend', '<span class="prog" role="progressbar" aria-label="Done today" aria-valuemin="0" aria-valuemax="100"><i style="width:0"></i></span>');
+
   // who filter + hide checked: one pass decides each element's visibility
   var filter = 'all', hide = store.get('daily-hide') === '1';
   function apply() {
@@ -248,6 +309,10 @@ td.m { font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap; } 
       if (!any && !msg) { var p = document.createElement('p'); p.className = 'empty f'; p.textContent = 'Nothing here for this filter.'; s.querySelector('.body').appendChild(p); }
       if (any && msg) msg.remove();
     });
+    var cur = null, vis = false;
+    function close() { if (cur) cur.setAttribute('data-hidden', vis ? 'false' : 'true'); }
+    $$('#todo > li').forEach(function (li) { if (li.classList.contains('grp')) { close(); cur = li; vis = false; } else if (li.getAttribute('data-hidden') !== 'true') vis = true; });
+    close();
     $('#hideDone').setAttribute('aria-pressed', hide ? 'true' : 'false');
   }
   $('#chips').addEventListener('click', function (e) {
@@ -278,13 +343,43 @@ td.m { font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap; } 
 
   // checkable Now rows, saved per day
   function key(li) { return 'daily-done:' + day + ':' + li.getAttribute('data-id'); }
-  function countNow() { var open = $$('#todo > li').filter(function (li) { return !li.classList.contains('done'); }).length; var n = $('#nowN'); if (n) n.textContent = open + ' open'; }
-  $$('#todo > li').forEach(function (li) {
+  function countNow() {
+    var open = todoRows.filter(function (li) { return !li.classList.contains('done'); }).length, n = $('#nowN'); if (n) n.textContent = open + ' open';
+    var pct = todoRows.length ? Math.round(100 * (todoRows.length - open) / todoRows.length) : 100, p = $('.prog');
+    if (p) { $('i', p).style.width = pct + '%'; p.setAttribute('aria-valuenow', pct); p.title = (todoRows.length - open) + ' of ' + todoRows.length + ' done'; }
+    var rc = $('.rail a[href="#s-now"] .c'); if (rc) { rc.textContent = open; rc.classList.toggle('hot', todoRows.some(function (li) { return !li.classList.contains('done') && grpOf(li) === 'late'; })); }
+  }
+  todoRows.forEach(function (li) {
     var cb = $('input', li); if (!cb || !li.getAttribute('data-id')) return;
     if (store.get(key(li)) === '1') { cb.checked = true; li.classList.add('done'); }
     cb.addEventListener('change', function () { li.classList.toggle('done', cb.checked); store.set(key(li), cb.checked ? '1' : '0'); apply(); countNow(); });
   });
+  // section rail: each section with its count; the one in view is marked
+  (function () {
+    var secs = $$('details.sec[id]'); if (secs.length < 3) return;
+    var nav = document.createElement('nav'); nav.className = 'rail'; nav.setAttribute('aria-label', 'Sections');
+    var html = '<p>On this page</p>';
+    secs.forEach(function (s) { var h = $('summary h2', s), n = $('summary .n', s); html += '<a href="#' + s.id + '"><span>' + (h ? h.textContent : s.id) + '</span><span class="c">' + (n ? n.textContent.replace(/\D+$/, '') : '') + '</span></a>'; });
+    html += '<div class="kb"><kbd>j</kbd> <kbd>k</kbd> move in Now<br><kbd>x</kbd> check it off</div>';
+    nav.innerHTML = html; document.body.appendChild(nav);
+    nav.addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a) return; var s = $(a.getAttribute('href')); if (s) s.open = true; });
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) $$('a', nav).forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + e.target.id ? 'true' : 'false'); }); }); }, { rootMargin: '-15% 0px -75% 0px' });
+    secs.forEach(function (s) { io.observe(s); });
+  })();
   apply(); countNow();
+
+  // keyboard triage in Now: j/k move, x checks the row off
+  var kb = -1;
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target.tagName || '')) && e.target.type !== 'checkbox') return;
+    var rows = todoRows.filter(function (li) { return li.getAttribute('data-hidden') !== 'true'; }); if (!rows.length) return;
+    if (e.key === 'j' || e.key === 'k') { kb = Math.max(0, Math.min(rows.length - 1, kb + (e.key === 'j' ? 1 : -1))); }
+    else if (e.key === 'x' && rows[kb]) { $('input', rows[kb]).click(); return; }
+    else return;
+    $$('#todo > li').forEach(function (li) { li.classList.remove('kb-focus'); });
+    rows[kb].classList.add('kb-focus'); $('input', rows[kb]).focus({ preventScroll: true }); rows[kb].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
 
   // collapse / expand all
   $('#toggleAll').addEventListener('click', function () {
