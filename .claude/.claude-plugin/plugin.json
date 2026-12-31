@@ -1,0 +1,5 @@
+{
+  "name": "devharness",
+  "version": "0.1.0",
+  "description": "DevHarness workflow skills, packaged so `claude plugin eval` can load them for the evals in evals/"
+}

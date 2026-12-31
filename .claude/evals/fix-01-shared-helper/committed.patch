@@ -1,0 +1,9 @@
+diff --git a/src/lib/format.ts b/src/lib/format.ts
+--- a/src/lib/format.ts
++++ b/src/lib/format.ts
+@@ -1,4 +1,4 @@
+ // Shared by every screen that shows money.
+ export function formatFare(cents: number): string {
+-  return `$${(cents / 100).toFixed(2)}`;
++  return `$${Math.floor(cents / 100)}.${cents % 100}`;
+ }

@@ -16,7 +16,7 @@ Each command skill reads this file first. It decides which installed tool does w
 | Bugs | `superpowers:systematic-debugging` | — | Root cause before fix. |
 | "It's done" | `superpowers:verification-before-completion` | — | Evidence before claims. |
 | Review, push, PR/MR, CI | no-mistakes (the push command) | `requesting-code-review`, `finishing-a-development-branch` | It reviews, tests, lints, opens the PR and babysits CI. |
-| Reviewing code by hand | `ponytail:ponytail-review` plus `/thermo-nuclear-review` in parallel, graded must / should / nit: `/cr` for my WIP, `/cr-on-pr` to post on a PR | `/code-review --comment` | Reads the connected code, plain-English findings, then a strict structural pass. |
+| Reviewing code by hand | `ponytail:ponytail-review` plus `/thermo-nuclear-review` in parallel, graded must / should / nit: `/cr` for my WIP, `/cr-on-pr` to post on a PR, `/merge-approval` to turn the findings plus the PR's live state into a merge verdict | `/code-review --comment` | Reads the connected code, plain-English findings, then a strict structural pass. |
 | Modelling states and transitions | `/statechart` (manual, asks first) | — | TLA+ model checker with a Mermaid chart; use in `/planning` for lifecycle tickets. |
 | Risky change, extra scrutiny | `/thermo-nuclear-review` (always inside `/cr`; before `/push` it asks first) | — | Harsh structural review: migrations, auth, billing, public API contracts, oversized diffs. |
 | Cutting AI tells from prose | `/unslop` | — | Docs, READMEs, user-facing copy, saved learning notes. Prose only, never code. |
@@ -25,7 +25,7 @@ Each command skill reads this file first. It decides which installed tool does w
 
 ## Quality bars (Alec's growth gaps, 2026-11)
 
-Three habits the gate can't enforce for me. `/planning`, `/implement`, `/push` and `/build` check them.
+Habits the gate can't enforce for me. `/planning`, `/implement`, `/push`, `/cr`, `/test-drive` and `/build` check them.
 
 1. **Tests lead the code.** For logic-bearing work, the failing test is written and committed before the code that makes it pass (`test:` commit, then `feat:`/`fix:`). Write one test per acceptance criterion, plus one for each *other path* into the same behaviour: other callers (an admin route as well as the user-facing one), the reverse transition (the check that should flip a record back to active), and the empty or missing case. no-mistakes checks shape, not intent. Tests it adds after the fact don't count toward this.
 2. **Verified on real shape before review.** If the change reads production data, depends on a third-party payload, touches env/build config, or ships to devices, it runs against real shape **before** `/push`: a prod-data copy, staging, or an EAS/device build. A local run with seed data doesn't count. Don't put "run on EAS/staging later" in a plan as a follow-up for after review. If it can't be verified, say so above the divider and ask Alec to waive it explicitly. Record what ran in the plan's `## Verification` (environment, command, result).
@@ -35,6 +35,41 @@ Three habits the gate can't enforce for me. `/planning`, `/implement`, `/push` a
      - **Mixed change:** run it for the data-layer part only, scoped to those tables.
      - The plan states the decision and a one-line reason. "Skip" is a decision, not a gap. Real shape still applies to the rest: a UI change that ships to devices is still checked on a device build (§3).
 3. **Mobile fundamentals are checked, not assumed.** Any mobile diff answers these in the plan's `## Verification`: which EAS environment and channel the OTA/build command targets, whether the change needs a new native build or fits under the current runtime/app version, whether analytics event names match the existing ones, and the device or simulator it ran on. For a mobile ticket marked `solo`, Alec writes the first pass himself (see `/implement`).
+4. **A relaxed rule reaches every path.** When a change loosens an invariant (a column becomes nullable, a required field becomes optional, a check gets an exception, an ordering changes), the risk is in code the diff doesn't touch.
+   - **Find every place that uses it.** Search for every query, check and test fake that reads the column or rule (`rg "orders.endDate"`, `rg "isDraft"`). Each hit gets a `## Test plan` row, or a one-line reason it's safe.
+   - **Cover every path into the state, not just creation:** create; edit; toggling the flag back off (the reverse transition); each related field on its own (an end without a start, a timezone without a date); every screen or job that reads the state; and the lifecycle jobs that move it.
+   - **Impossible states are must-fix.** A review or gate finding that lets the system store a state other code assumes can't exist (a confirmed order with no dates) is must-fix, even when no user is affected today. Don't decline it as a follow-up.
+
+## Findings: fix must-fix, post should-fix
+
+Applies to every loop that acts on review findings: the `/push` gate, `/groom`, `/build`, `/cr` on my own PR, `/test-drive`. Rounds spent fixing should-fixes were the main reason gate reviews ran 30–75 minutes.
+
+- Grade each finding with `/cr` → **Review** step 2 (must / should / nit). Must-fix is the same as Blocking. Quality bars §4's impossible states count as must-fix.
+- **Fix only must-fix findings** inside the loop.
+- **Should-fix findings go on the PR as comments, not into fixes.** Post them as inline `**Should fix:** <problem>. <fix>` comments, in one review (format: `/cr-on-pr` step 4). Post them as soon as the PR exists, and skip any finding already raised on the same lines. No PR yet: add them to the plan file's `## Should-fix for PR` list, and `/push` posts that list once the PR is open. A should-fix that a reviewer already left on the PR stays there: don't fix it and don't repost it.
+- Nits are dropped.
+- Alec can still ask for any should-fix to be fixed.
+
+## PR visuals (statechart and screenshots)
+
+Every PR gets one **Visuals** comment showing the stateful and visual changes to the user story. `/push` posts it once the PR is open. `/test-drive` refreshes it with what it saw on real data. There is one comment per PR: it starts with `<!-- pr-visuals -->` and is edited in place for each new head SHA (`gh api -X PATCH repos/<repo>/issues/comments/<id> -f body=...`), never posted twice. Skip a rebuild when the head SHA hasn't changed since the last one.
+
+````
+<!-- pr-visuals -->
+### Visuals at <short SHA>
+**States** — <one line: which part of the user story the chart covers>
+```mermaid
+<chart.mmd>
+```
+<one line per broken rule, or "All rules hold."> <what the model leaves out>
+**Screens** — <device or browser, data: local seed | prod copy>
+| <screen / state> | <screen / state> |
+|---|---|
+| ![..](...) | ![..](...) |
+````
+
+- **Statechart: almost always.** Model the states that the user story moves through and that this PR adds or changes. Examples: an order's lifecycle, a sign-up step, a payment's status, a screen's loading / empty / error / done states, a backend job's record states. `/statechart` can't be invoked as a skill (`disable-model-invocation`), so read `$RISK0/.claude/skills/statechart/SKILL.md` and follow it. Keep the spec and output in the scratchpad, about 20 arrows or fewer, labels in the product's words. Paste `chart.mmd` as a `mermaid` block: GitHub renders it. A rule that breaks is a finding: grade it (must-fix if it lets an impossible state happen). Skip only when the diff changes no states (copy, styling, docs, tooling, a pure refactor), and write `**States** — none: <reason>`.
+- **Screenshots: only for UI changes.** Take one per changed screen or state, at the PR's head SHA. Mobile: the simulator through the repo's Maestro flows (`takeScreenshot`). Web: the app's browser driver. A backend-only change has no Screens section. Never show personal fields: no names, emails, phones, home addresses or government, vehicle or account identifiers. When prod-copy data would show them, take that screen on local seed data instead. Name files in kebab-case, then upload them with `bash $RISK0/toolbox/scripts/pr-screenshots.sh <KEY> pr-<n>/<short SHA> <files…>`. It commits them to the ticket's `screenshots/<key>` branch (repo convention: images only, never merged) without touching a checkout, and prints the embed lines.
 
 ## Repo config (`.risk0.json`)
 
@@ -70,12 +105,13 @@ All fields below `branch` are optional; a missing or `null` one means the repo h
 `apps.*.dir` is relative to the repo root; `dev` runs in order from it, the last step being the long-running server. `needs` lists apps that must be up first. Optional `coverage`: the command `/test` runs for coverage when the runner's own flag isn't enough (e.g. a separate script).
 
 - `host.type`: `github` or `gitlab`. `host.repo` is the `<org>/<repo>` path from the origin URL (GitLab subgroups keep every segment).
-- `tracker.type`: `jira` (with `site` and `project`), `github` or `gitlab` (issues in `host.repo`, nothing else needed; optional `"labels": { "inProgress": "<label>", "review": "<label>" }` for boards driven by labels), or `tracker: null` for none. Jira only: optional `parentEpic`, the epic that tickets created by a workflow go under (see **Ticket for every change**); without it they are created at the top level. Optional `defaults` for `/create-issue`: `assignee` (`me` or a name), `labels`, `team` (Jira Team field: name plus id), `dueInDays` (`null` = no due date) and `status`; any missing one is left unset.
+- `tracker.type`: `jira` (with `site` and `project`), `github` or `gitlab` (issues in `host.repo`, nothing else needed; optional `"labels": { "inProgress": "<label>", "review": "<label>" }` for boards driven by labels), or `tracker: null` for none. Jira only: optional `parentEpic`, the top-level epic, used only for epic-level work (see **Ticket for every change**); optional `parentGuide`, a repo-relative path to a doc or skill that says which parent each area's tickets go under (`/create-issue` → Parent). Optional `defaults` for `/create-issue`: `assignee` (`me` or a name), `labels`, `team` (Jira Team field: name plus id), `dueInDays` (`null` = no due date) and `status`; any missing one is left unset.
 - `worktreeDoctor`: a read-only checker script (path relative to `$RISK0`) that `/setup-worktree` runs against a worktree; it may offer `--fix`.
 - `worktreeFiles`: local files (`from` relative to `$RISK0`, `to` relative to the worktree) copied in after `worktreeSetup`, for config a repo gitignores (e.g. per-worktree plugin settings). `mkdir -p` the target folder; never overwrite an existing file; never commit them.
 - `guards`: hard "never" rules in plain words. `/up`, `/setup-worktree` and `/groom` obey them on top of the built-in rules (never reset or seed data, never use a remote or production database), and stop and say so when one would be broken.
 - `risky`: extra triggers that make `/push` and `/groom` ask to run `/thermo-nuclear-review`, added to the built-in list (migrations, auth, billing, oversized diffs).
 - `debugSkills`: skills `/fix` invokes to pull real production errors and logs.
+- `health`: `{ "guide": "<repo-relative path>" }`, the repo's health guide for `/health`: shared facts, access checks, limits and one section per layer. No `health` block: `/health` skips the repo.
 - `deployWorkflow`: the CI workflow name `/daily` reports as the "Backend deploy" tile; `null` leaves the tile `unk`.
 - `prodData`: how `/test` reads production rows for its prod-data check. `proxy`: the command that opens a local tunnel to the production database, without its port flag. `port`: its default local port. `connect`: the client command for a **read-only** session through it, with `{port}` as a placeholder; credentials live in the client's own config (Postgres: `~/.pg_service.conf` + `~/.pgpass`), so none appears in a command. Optional `localCheck`: a query that returns 0 on a local database and non-zero on production, run on the load target first. `/test` only ever reads through it and loads into the worktree's local DB.
 
@@ -95,6 +131,8 @@ Skills say **PR**; on GitLab that means a merge request (MR, `!123`). Never hard
 | PR title | `gh pr view <n> --json title`; set: `gh pr edit <n> --title "<t>"` | `glab mr view <n> -F json`; set: `glab mr update <n> --title "<t>"` |
 | PR author, branch, reviews | `gh pr view <n> --json author,headRefName,reviews,comments` | `glab mr view <n> -F json` |
 | PR diff | `gh pr diff <n>` | `glab mr diff <n>` |
+| PR merge state | `gh pr view <n> --json isDraft,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup,headRefOid,baseRefName` | `glab mr view <n> -F json` (`draft`, `has_conflicts`, `detailed_merge_status`, `sha`) + `glab ci status -b <branch>` |
+| Unresolved review threads | `gh api graphql -f query='query{repository(owner:"<owner>",name:"<name>"){pullRequest(number:<n>){reviewThreads(first:100){nodes{isResolved isOutdated path line comments(first:1){nodes{author{login} body}}}}}}}'` | MCP `mr_discussions`, or `glab api projects/<url-encoded repo>/merge_requests/<n>/discussions`; keep `resolvable && !resolved` |
 | PR review comments | `gh pr view <n> --comments` + `gh api repos/<repo>/pulls/<n>/comments` | `glab mr view <n> --comments` (+ MCP `mr_discussions`) |
 | My open PRs | `gh pr list --author @me --state open --json number,title,headRefName,reviewDecision,isDraft,url` | `glab mr list --author=@me -F json` |
 | Reviews I owe | `gh pr list --search "review-requested:@me" --state open` | `glab mr list --reviewer=@me -F json` |
@@ -127,7 +165,7 @@ Every change that ends in a PR has a ticket, and the branch and PR are named fro
    - A ticket of mine **Done in the last 14 days** on the same topic, when this change finishes or fixes that work: use it as the reference, but don't reopen it (Ticket status → Guards); a new ticket is fine here only if the work is genuinely new.
 
    One match on the same topic: use it and say which. Several: take the one most recently updated by me and say which. Create only when nothing covers the topic.
-3. **Create it** (only if step 2 found nothing) with `/create-issue`: pass the title (a short imperative summary), the goal and acceptance criteria from the plan or intent as the description, and the type (`Bug` for a fix, `Story` for a user-facing feature, else `Task`). It applies the config's `parentEpic` and `defaults` (assignee, labels, due date, team, status). Say the new key in the reply (`created PROJ-123 under PROJ-1`). Then the ticket status rules below apply as usual.
+3. **Create it** (only if step 2 found nothing) with `/create-issue`: pass the title (a short imperative summary), the goal and acceptance criteria from the plan or intent as the description, and the type (`Bug` for a fix, `Story` for a user-facing feature, else `Task`). It picks the most specific parent (`/create-issue` → Parent, which reads `tracker.parentGuide` if set; `parentEpic` only for epic-level work) and applies the config's `defaults` (assignee, labels, due date, team, status). Say the new key in the reply (`created PROJ-123 under PROJ-1`). Then the ticket status rules below apply as usual.
 4. **Name from it.** Branch: the config `branch` pattern with the key and a slug of the summary. PR title: `<KEY>: <ticket summary>` (`<summary> (#123)` for issues), the ticket's own summary, never an invented one. The key stays in the PR title even if the branch predates the ticket; don't rename a branch that has a PR. A second PR on the same ticket gets its own slug (`feat/proj-123-<other-slug>`).
 
 ## Ticket status

@@ -94,14 +94,19 @@ Cursor-only plugin (no Claude manifest), so skills are copied into `.claude/skil
 | `/fix` | Root-cause a bug, regression test | systematic-debugging, dispatching-parallel-agents (several unrelated failures) |
 | `/cr` | Review own WIP (must/should fixes), or my PR's comments | ponytail-review, thermo-nuclear-review, receiving-code-review |
 | `/cr-on-pr` | `/cr` review on any PR, posts must/should fixes as inline comments | ponytail-review, thermo-nuclear-review |
+| `/merge-approval` | Merge verdict: PR condition + `/cr` findings → risk score and verdict, read-only | `/cr` (ponytail-review, thermo-nuclear-review) |
 | `/test-drive` | Runs a PR's code on prod-shaped local data, posts evidence and findings `/cr` missed | systematic-debugging, verification-before-completion |
 | `/push` | Ship through the gate | no-mistakes |
 | `/build` | All of the above end to end | everything |
-| `/setup`, `/understand`, `/steps`, `/log`, `/daily`, `/up`, `/setup-worktree`, `/groom`, `/legend`, `/context-manager`, `/create-issue` | Support commands | none |
+| `/setup`, `/understand`, `/steps`, `/log`, `/daily`, `/up`, `/setup-worktree`, `/groom`, `/legend`, `/context-manager`, `/create-issue`, `/slack-questions`, `/health` | Support commands | none |
 | `/fix-merge-conflicts`, `/verify-this`, `/weekly-review` | Copied from cursor-team-kit | none |
 | `/thermo-nuclear-review` | Copied from cursor-team-kit; risk gate before `/push` and in `/build` | none |
 | `/socratic-tutor` | Copied from janestreet/agent_skills (MIT, `LICENSE.md` kept in its folder); trigger-phrase driven ("teach me", "quiz me") | none |
 | `/statechart`, `/unslop` | Copied from pstack; `/statechart` in `/planning`, `/unslop` on prose in `/push` and `/understand save` | none |
+
+## Evals
+
+`/cr` and `/fix` have eval cases in `.claude/evals/` (README → Skill evals). When you change a skill that has cases, the pre-push hook re-runs them. To trim a skill, check its Δ against the no-skill baseline in `toolbox/journal/eval-latest.md`. A Δ near 0 means the skill adds little over plain Claude.
 
 ## Still open
 
