@@ -16,7 +16,7 @@ Each command skill reads this file first. It decides which installed tool does w
 | Bugs | `superpowers:systematic-debugging` | — | Root cause before fix. |
 | "It's done" | `superpowers:verification-before-completion` | — | Evidence before claims. |
 | Review, push, PR/MR, CI | no-mistakes (the push command) | `requesting-code-review`, `finishing-a-development-branch` | It reviews, tests, lints, opens the PR and babysits CI. |
-| Reviewing code by hand | `ponytail:ponytail-review` plus `/thermo-nuclear-review` in parallel, graded must / should / nit: `/cr` for my WIP, `/cr-on-pr` to post on a PR | `/code-review --comment` | Reads the connected code, plain-English findings, then a strict structural pass. |
+| Reviewing code by hand | `ponytail:ponytail-review` plus `/thermo-nuclear-review` in parallel, graded must / should / nit: `/cr` for my WIP, `/cr-on-pr` to post on a PR, `/merge-approval` to turn the findings plus the PR's live state into a merge verdict | `/code-review --comment` | Reads the connected code, plain-English findings, then a strict structural pass. |
 | Modelling states and transitions | `/statechart` (manual, asks first) | — | TLA+ model checker with a Mermaid chart; use in `/planning` for lifecycle tickets. |
 | Risky change, extra scrutiny | `/thermo-nuclear-review` (always inside `/cr`; before `/push` it asks first) | — | Harsh structural review: migrations, auth, billing, public API contracts, oversized diffs. |
 | Cutting AI tells from prose | `/unslop` | — | Docs, READMEs, user-facing copy, saved learning notes. Prose only, never code. |
@@ -35,10 +35,41 @@ Habits the gate can't enforce for me. `/planning`, `/implement`, `/push`, `/cr`,
      - **Mixed change:** run it for the data-layer part only, scoped to those tables.
      - The plan states the decision and a one-line reason. "Skip" is a decision, not a gap. Real shape still applies to the rest: a UI change that ships to devices is still checked on a device build (§3).
 3. **Mobile fundamentals are checked, not assumed.** Any mobile diff answers these in the plan's `## Verification`: which EAS environment and channel the OTA/build command targets, whether the change needs a new native build or fits under the current runtime/app version, whether analytics event names match the existing ones, and the device or simulator it ran on. For a mobile ticket marked `solo`, Alec writes the first pass himself (see `/implement`).
-4. **A relaxed rule reaches every path.** When a change loosens an invariant (a column becomes nullable, a required field becomes optional, a check gets an exception, an ordering changes), the risk is in code the diff doesn't touch. (STIC-1260: all 5 review bugs sat outside the diff.)
-   - **Find every place that uses it.** Search for every query, check and test fake that reads the column or rule (`rg "campaigns.endDate"`, `rg "isPlaceholder"`). Each hit gets a `## Test plan` row, or a one-line reason it's safe.
+4. **A relaxed rule reaches every path.** When a change loosens an invariant (a column becomes nullable, a required field becomes optional, a check gets an exception, an ordering changes), the risk is in code the diff doesn't touch.
+   - **Find every place that uses it.** Search for every query, check and test fake that reads the column or rule (`rg "orders.endDate"`, `rg "isDraft"`). Each hit gets a `## Test plan` row, or a one-line reason it's safe.
    - **Cover every path into the state, not just creation:** create; edit; toggling the flag back off (the reverse transition); each related field on its own (an end without a start, a timezone without a date); every screen or job that reads the state; and the lifecycle jobs that move it.
-   - **Impossible states are must-fix.** A review or gate finding that lets the system store a state other code assumes can't exist (a regular campaign with no dates) is must-fix, even when no user is affected today. Don't decline it as a follow-up.
+   - **Impossible states are must-fix.** A review or gate finding that lets the system store a state other code assumes can't exist (a confirmed order with no dates) is must-fix, even when no user is affected today. Don't decline it as a follow-up.
+
+## Findings: fix must-fix, post should-fix
+
+Applies to every loop that acts on review findings: the `/push` gate, `/groom`, `/build`, `/cr` on my own PR, `/test-drive`. Rounds spent fixing should-fixes were the main reason gate reviews ran 30–75 minutes.
+
+- Grade each finding with `/cr` → **Review** step 2 (must / should / nit). Must-fix is the same as Blocking. Quality bars §4's impossible states count as must-fix.
+- **Fix only must-fix findings** inside the loop.
+- **Should-fix findings go on the PR as comments, not into fixes.** Post them as inline `**Should fix:** <problem>. <fix>` comments, in one review (format: `/cr-on-pr` step 4). Post them as soon as the PR exists, and skip any finding already raised on the same lines. No PR yet: add them to the plan file's `## Should-fix for PR` list, and `/push` posts that list once the PR is open. A should-fix that a reviewer already left on the PR stays there: don't fix it and don't repost it.
+- Nits are dropped.
+- Alec can still ask for any should-fix to be fixed.
+
+## PR visuals (statechart and screenshots)
+
+Every PR gets one **Visuals** comment showing the stateful and visual changes to the user story. `/push` posts it once the PR is open. `/test-drive` refreshes it with what it saw on real data. There is one comment per PR: it starts with `<!-- pr-visuals -->` and is edited in place for each new head SHA (`gh api -X PATCH repos/<repo>/issues/comments/<id> -f body=...`), never posted twice. Skip a rebuild when the head SHA hasn't changed since the last one.
+
+````
+<!-- pr-visuals -->
+### Visuals at <short SHA>
+**States** — <one line: which part of the user story the chart covers>
+```mermaid
+<chart.mmd>
+```
+<one line per broken rule, or "All rules hold."> <what the model leaves out>
+**Screens** — <device or browser, data: local seed | prod copy>
+| <screen / state> | <screen / state> |
+|---|---|
+| ![..](...) | ![..](...) |
+````
+
+- **Statechart: almost always.** Model the states that the user story moves through and that this PR adds or changes. Examples: an order's lifecycle, a sign-up step, a payment's status, a screen's loading / empty / error / done states, a backend job's record states. `/statechart` can't be invoked as a skill (`disable-model-invocation`), so read `$RISK0/.claude/skills/statechart/SKILL.md` and follow it. Keep the spec and output in the scratchpad, about 20 arrows or fewer, labels in the product's words. Paste `chart.mmd` as a `mermaid` block: GitHub renders it. A rule that breaks is a finding: grade it (must-fix if it lets an impossible state happen). Skip only when the diff changes no states (copy, styling, docs, tooling, a pure refactor), and write `**States** — none: <reason>`.
+- **Screenshots: only for UI changes.** Take one per changed screen or state, at the PR's head SHA. Mobile: the simulator through the repo's Maestro flows (`takeScreenshot`). Web: the app's browser driver. A backend-only change has no Screens section. Never show personal fields: no names, emails, phones, home addresses or government, vehicle or account identifiers. When prod-copy data would show them, take that screen on local seed data instead. Name files in kebab-case, then upload them with `bash $RISK0/toolbox/scripts/pr-screenshots.sh <KEY> pr-<n>/<short SHA> <files…>`. It commits them to the ticket's `screenshots/<key>` branch (repo convention: images only, never merged) without touching a checkout, and prints the embed lines.
 
 ## Repo config (`.risk0.json`)
 
@@ -80,6 +111,7 @@ All fields below `branch` are optional; a missing or `null` one means the repo h
 - `guards`: hard "never" rules in plain words. `/up`, `/setup-worktree` and `/groom` obey them on top of the built-in rules (never reset or seed data, never use a remote or production database), and stop and say so when one would be broken.
 - `risky`: extra triggers that make `/push` and `/groom` ask to run `/thermo-nuclear-review`, added to the built-in list (migrations, auth, billing, oversized diffs).
 - `debugSkills`: skills `/fix` invokes to pull real production errors and logs.
+- `health`: `{ "guide": "<repo-relative path>" }`, the repo's health guide for `/health`: shared facts, access checks, limits and one section per layer. No `health` block: `/health` skips the repo.
 - `deployWorkflow`: the CI workflow name `/daily` reports as the "Backend deploy" tile; `null` leaves the tile `unk`.
 - `prodData`: how `/test` reads production rows for its prod-data check. `proxy`: the command that opens a local tunnel to the production database, without its port flag. `port`: its default local port. `connect`: the client command for a **read-only** session through it, with `{port}` as a placeholder; credentials live in the client's own config (Postgres: `~/.pg_service.conf` + `~/.pgpass`), so none appears in a command. Optional `localCheck`: a query that returns 0 on a local database and non-zero on production, run on the load target first. `/test` only ever reads through it and loads into the worktree's local DB.
 
@@ -99,6 +131,8 @@ Skills say **PR**; on GitLab that means a merge request (MR, `!123`). Never hard
 | PR title | `gh pr view <n> --json title`; set: `gh pr edit <n> --title "<t>"` | `glab mr view <n> -F json`; set: `glab mr update <n> --title "<t>"` |
 | PR author, branch, reviews | `gh pr view <n> --json author,headRefName,reviews,comments` | `glab mr view <n> -F json` |
 | PR diff | `gh pr diff <n>` | `glab mr diff <n>` |
+| PR merge state | `gh pr view <n> --json isDraft,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup,headRefOid,baseRefName` | `glab mr view <n> -F json` (`draft`, `has_conflicts`, `detailed_merge_status`, `sha`) + `glab ci status -b <branch>` |
+| Unresolved review threads | `gh api graphql -f query='query{repository(owner:"<owner>",name:"<name>"){pullRequest(number:<n>){reviewThreads(first:100){nodes{isResolved isOutdated path line comments(first:1){nodes{author{login} body}}}}}}}'` | MCP `mr_discussions`, or `glab api projects/<url-encoded repo>/merge_requests/<n>/discussions`; keep `resolvable && !resolved` |
 | PR review comments | `gh pr view <n> --comments` + `gh api repos/<repo>/pulls/<n>/comments` | `glab mr view <n> --comments` (+ MCP `mr_discussions`) |
 | My open PRs | `gh pr list --author @me --state open --json number,title,headRefName,reviewDecision,isDraft,url` | `glab mr list --author=@me -F json` |
 | Reviews I owe | `gh pr list --search "review-requested:@me" --state open` | `glab mr list --reviewer=@me -F json` |

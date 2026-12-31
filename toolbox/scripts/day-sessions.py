@@ -92,7 +92,7 @@ def selftest():
     old, new = iso(datetime.fromtimestamp(now.timestamp() - 3 * 86400, timezone.utc)), iso(now)
     rows = [
         {"type": "user", "timestamp": old, "sessionId": "s1", "cwd": "/w", "message": {"content": "old prompt"}},
-        {"type": "user", "timestamp": new, "message": {"content": "/build STIC-1 This is an unattended run from the queue"}},
+        {"type": "user", "timestamp": new, "message": {"content": "/build PROJ-1 This is an unattended run from the queue"}},
         {"type": "user", "timestamp": new, "message": {"content": "<command-name>/cr</command-name>\n<command-args>608</command-args>"}},
         {"type": "assistant", "timestamp": new, "message": {"content": [{"type": "tool_use", "name": "Skill", "input": {"skill": "push"}}]}},
         {"type": "user", "timestamp": new, "message": {"content": [{"type": "tool_result", "is_error": True, "content": "x"}]}},

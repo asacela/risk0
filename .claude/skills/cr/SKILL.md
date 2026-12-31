@@ -14,7 +14,7 @@ Pick the target from `$ARGUMENTS`:
 
 - **Nothing or a path: my changes.** The uncommitted changes, else the branch vs `main`. Run **Review** below and present the result. Offer to fix the must-fix ones. (`/push` runs no-mistakes' own review too, so this is a look before that, not a replacement.)
 - **A PR/MR number or URL**: check the author (WORKFLOW.md → Host commands, "PR author, branch, reviews").
-  - **My PR**: pull its review comments ("PR review comments") and apply `superpowers:receiving-code-review`. Verify each comment, fix the valid ones as new commits on top, draft replies with reasons for the rest (don't post without asking). Then offer `/push` to re-run the gate. No **Review** pass here unless Alec asks.
+  - **My PR**: pull its review comments ("PR review comments") and apply `superpowers:receiving-code-review`. Verify each comment and grade it (WORKFLOW.md → **Findings**). Fix the must-fixes as new commits on top. Leave should-fixes open as comments. Draft replies with reasons for the rest (don't post without asking). Then offer `/push` to re-run the gate. No **Review** pass here unless Alec asks.
   - **Someone else's PR**: not this command. Say so in one line and run `/cr-on-pr <n>` instead.
 
 ## Review

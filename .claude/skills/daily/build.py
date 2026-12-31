@@ -4,10 +4,13 @@ Usage: build.py --mast mast.html --sections sections.html --foot "Updated ..." -
        build.py --example --out preview.html   (builds the sample in example.html, for design work)
 mast.html: the inside of <header class="mast">. sections.html: all <details class="sec"> blocks. Shapes: example.html.
 {{RISK0}} anywhere is replaced with the workspace path (copied commands must run in a shell where $RISK0 is unset)."""
-import argparse, re, sys, pathlib
+import argparse, html, re, sys, pathlib
 
 here = pathlib.Path(__file__).resolve().parent
 risk0 = str(here.parents[2])  # .claude/skills/daily -> workspace root
+# the Refresh button runs the daily-digest worker, whichever repo folder holds it; without one, plain /daily
+job = next(iter(sorted(here.parents[2].glob("workers/*/eng-mgr/daily-digest/run.sh"))), None)
+refresh = html.escape(f'bash "{job}"' if job else f'cd "{risk0}" && claude "/daily"')
 ap = argparse.ArgumentParser()
 ap.add_argument("--mast"); ap.add_argument("--sections"); ap.add_argument("--foot")
 ap.add_argument("--example", action="store_true"); ap.add_argument("--out", required=True)
@@ -21,7 +24,7 @@ else:
     if not (a.mast and a.sections and a.foot): ap.error("--mast, --sections and --foot are required (or --example)")
     mast, sections, foot = pathlib.Path(a.mast).read_text(), pathlib.Path(a.sections).read_text(), a.foot
 out = (here / "template.html").read_text()
-for k, v in (("{{MAST}}", mast), ("{{SECTIONS}}", sections), ("{{FOOT}}", foot), ("{{RISK0}}", risk0)):
+for k, v in (("{{MAST}}", mast), ("{{SECTIONS}}", sections), ("{{FOOT}}", foot), ("{{REFRESH}}", refresh), ("{{RISK0}}", risk0)):
     out = out.replace(k, v)
 
 errs = []
@@ -38,7 +41,7 @@ ids = re.findall(r'data-id="([^"]+)"', out)
 if len(ids) != len(set(ids)): errs.append("duplicate data-id")
 secs = re.findall(r'<details class="sec"[^>]*id="(s-[a-z]+)"', out)
 if len(secs) != len(set(secs)): errs.append("duplicate section id")
-order = ["s-now", "s-agents", "s-notbuilding", "s-shipped", "s-health", "s-flight", "s-jira", "s-slack", "s-src"]
+order = ["s-now", "s-health", "s-questions", "s-agents", "s-notbuilding", "s-shipped", "s-flight", "s-jira", "s-slack", "s-src"]
 if [s for s in order if s in secs] != [s for s in secs if s in order]: errs.append("sections out of order: " + " ".join(secs))
 # every agent row and run tile is tagged with its worker type (eng-mgr, dev-eng, test-eng, ...)
 for sid in ("s-agents", "s-notbuilding"):

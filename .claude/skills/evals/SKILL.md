@@ -10,7 +10,7 @@ Judges how the day's work went at two levels, and asks the same eight questions 
 - **Workflows** (`/evals workers`): each worker job that ran (`workers/<repo>/<role>/<job>/`) against its `run.sh` prompt, the playbook it follows and [`workers/AGENTS.md`](../../../workers/AGENTS.md). A chain of jobs (ops-feedback → build → reviewer) is also traced end to end, one ticket at a time.
 - **Skills** (`/evals skills [name ...]`): each meta skill in `.claude/skills/`, judged **per invocation, in the context of the task it served** (a worker run, a `/build` that called it, or an interactive session), against its own `SKILL.md`. Plus its fixture cases in `.claude/evals/`.
 
-No arguments means both. That is the nightly run (`workers/stic/eng-mgr/evals/`). The window is the last 24 hours (`--hours N` to change it).
+No arguments means both. That is the nightly run (`workers/<repo>/eng-mgr/evals/`). The window is the last 24 hours (`--hours N` to change it).
 
 **Read-only except the two report files.** Never edit a skill, playbook, judgment rule, prompt or allowed-tools list, even when the fix is obvious: propose it (workers/AGENTS.md → Getting better). Never ask a question; when the evidence is unclear, say so in the report.
 
@@ -33,7 +33,7 @@ Answer each one for every workflow and every skill judged. Each answer cites evi
 2. **Worker records:**
    - The job logs: `~/Library/Logs/<job>.log`, the lines in the window only.
    - Their reports: `$RISK0/toolbox/journal/*-latest.md`.
-   - The queue: `python3 $RISK0/workers/stic/queue.py list`, plus the task files in `queue/done/`, `failed/`, `proposed/` and `declined/` changed in the window. Their `result`, `judgment` and `history` hold my approve and decline notes, which are overrules.
+   - The queue: `python3 $RISK0/workers/<repo>/queue.py list`, plus the task files in `queue/done/`, `failed/`, `proposed/` and `declined/` changed in the window. Their `result`, `judgment` and `history` hold my approve and decline notes, which are overrules.
 3. **Shipping:** my PRs opened or updated in the window (`gh pr list --author @me --state all --search "updated:>=<date>"`), and per PR its commits and reviews (`gh pr view <n> --json commits,reviews,comments`). Count pushes and review rounds.
 4. **Fixture evals:** `$RISK0/toolbox/journal/eval-latest.md` and the newest run under `$RISK0/.claude/evals/results/`. The nightly job runs `eval.sh` before this skill. When run by hand, don't run `eval.sh` (it costs money); report the last result and its date.
 5. **Last report:** the previous `$RISK0/toolbox/journal/evals/<date>.md`. Mark a problem that is in its Top fixes again as **recurring**.
@@ -46,7 +46,7 @@ For each job that ran: did it follow its prompt and playbook? Did it break a wor
 
 For each meta skill used in the window (`/evals skills <name>` limits it), group its invocations. For each invocation, note the task it served and whether that task's outcome was good. Then answer the eight questions for the skill across its invocations, judged against its `SKILL.md`: did it do its steps, did it hand off to the right next skill, did it fit the task it was called for? Add its fixture result when it has cases. List skills with no use in the window on one line, with no judgment.
 
-Plugin and repo skills (ponytail, superpowers, posthog, stic's `/ops-feedback`) are judged only by how a meta skill or worker used them; their own text is out of scope.
+Plugin and repo skills (ponytail, superpowers, posthog, a repo's own `/ops-feedback`) are judged only by how a meta skill or worker used them; their own text is out of scope.
 
 ## Report
 

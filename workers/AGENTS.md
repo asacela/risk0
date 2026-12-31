@@ -1,6 +1,6 @@
 # Workers — Agent Guide
 
-Rules for the agent taskforce in `workers/<repo>/<role>/`: headless Claude sessions started by launchd, plus the playbooks they follow. The root [`AGENTS.md`](../AGENTS.md) still applies. Each repo's roster, org chart and queue are in its index ([`stic/README.md`](stic/README.md)).
+Rules for the agent taskforce in `workers/<repo>/<role>/`: headless Claude sessions started by launchd, plus the playbooks they follow. The root [`AGENTS.md`](../AGENTS.md) still applies. Each repo's roster, org chart and queue are in its index (`<repo>/README.md`).
 
 ## Roles
 - A **role** is a folder (`eng-mgr/`, `dev-eng/`, `test-eng/`) that owns one kind of outcome. Its README row says what it owns. Add a role only when a new kind of outcome has no owner; add a job to an existing role first.
@@ -20,7 +20,7 @@ Rules for the agent taskforce in `workers/<repo>/<role>/`: headless Claude sessi
 - Roles hand work over **only through the queue**: a task file matching `<repo>/task.schema.json`, written by `<repo>/queue.py`. Never start another role's session, and never hand-edit a task file.
 - To change what a task carries, change the schema first, then `queue.py` and its `selftest`, then the producers and consumers (the job prompts and the daily briefing) in the same change.
 - Never put a `.gitkeep` or any other file in a watched `queue/<role>/` folder: launchd would start the job forever. The queue is personal state and is gitignored.
-- Each decision names the rule that made it (`judgment.rule`). Decisions follow the role's judgment playbook (stic: [`eng-mgr/build-judgment.md`](stic/eng-mgr/build-judgment.md)), not ad-hoc taste.
+- Each decision names the rule that made it (`judgment.rule`). Decisions follow the role's judgment playbook (e.g. `<repo>/eng-mgr/build-judgment.md`), not ad-hoc taste.
 
 ## Getting better
 - Workers don't edit their own prompts, playbooks, judgment rules or allowed tools from a scheduled run. They report: skipped items, failures, and Alec's overrules (approve/decline notes).

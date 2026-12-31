@@ -15,10 +15,10 @@ Read `$RISK0/.claude/skills/WORKFLOW.md` first. This skill only sequences the ot
 1. **`/planning $ARGUMENTS`.** Autonomous: if the ticket has clear acceptance criteria, write `## Design` and `## Plan` straight away. Ask Alec only when a question changes the design and the ticket or code can't answer it. Ask all such questions in one message, then continue.
 2. **`/implement`** on the plan file. Worktree, tasks, verification, as that skill says.
 3. **`/test`** on the branch diff. Failures go to `/fix`, then re-run `/test`. Up to 3 rounds, then stop and report.
-3b. **Extras.** Risky diff (migration, auth, billing, public API contract, unusually large): run `/thermo-nuclear-review` and treat findings like review comments (valid ones to `/fix`, then re-run `/test`). Diff edits docs or user-facing copy: `/unslop` those lines. Neither: skip.
+3b. **Extras.** Risky diff (migration, auth, billing, public API contract, unusually large): run `/thermo-nuclear-review` and treat findings per WORKFLOW.md → **Findings** (must-fixes to `/fix`, then re-run `/test`; should-fixes to the plan's `## Should-fix for PR` list). Diff edits docs or user-facing copy: `/unslop` those lines. Neither: skip.
 4. **`/push`** (without `yes`: its own gate rules decide what to fix or decline). Result: PR open, gates passed, CI state.
 5. **`/cr <PR#>`** on my own PR: apply `receiving-code-review` to every review and bot comment left on it, including the CI and gate findings still open. Nothing to address: skip to the report.
-6. **`/fix`** for any valid comment or failure that isn't a plain edit (a bug needing a root cause), then **`/push`** again, as new commits on top. Repeat 5–6 at most twice, then stop and report what's left.
+6. **`/fix`** for any must-fix comment (WORKFLOW.md → **Findings**) or failure that isn't a plain edit (a bug needing a root cause), then **`/push`** again, as new commits on top. Repeat 5–6 at most twice, then stop and report what's left.
 
 ## Stop and ask (everything else runs on)
 
